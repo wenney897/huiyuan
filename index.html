@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>会员系统</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f0f2f5; color: #333; min-height: 100vh; max-width: 480px; margin: 0 auto; -webkit-tap-highlight-color: transparent; user-select: none; }
+
+.header { background: linear-gradient(135deg, #1890ff, #096dd9); color: #fff; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; }
+.header h1 { font-size: 17px; font-weight: 600; }
+.header .shop-tag { font-size: 11px; background: rgba(255,255,255,.2); padding: 3px 10px; border-radius: 10px; cursor: pointer; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.header .stats { display: flex; gap: 14px; font-size: 12px; opacity: .85; }
+.header .stats strong { font-size: 15px; margin: 0 2px; }
+
+.tabs { display: flex; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.tab { flex: 1; text-align: center; padding: 13px 0; font-size: 14px; color: #888; position: relative; cursor: pointer; transition: color .2s; }
+.tab.active { color: #1890ff; font-weight: 600; }
+.tab.active::after { content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 24px; height: 3px; background: #1890ff; border-radius: 2px; }
+
+.content { padding: 12px; }
+
+.toolbar { display: flex; gap: 10px; margin-bottom: 14px; align-items: center; }
+.toolbar input, .toolbar select { flex: 1; padding: 10px 14px; border: 1px solid #e0e0e0; border-radius: 10px; font-size: 15px; outline: none; background: #fff; transition: border-color .2s; -webkit-appearance: none; }
+.toolbar input:focus, .toolbar select:focus { border-color: #1890ff; }
+
+.btn { padding: 10px 18px; border: none; border-radius: 10px; font-size: 15px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; white-space: nowrap; transition: opacity .15s; }
+.btn:active { opacity: .75; }
+.btn-primary { background: #1890ff; color: #fff; }
+.btn-success { background: #52c41a; color: #fff; }
+.btn-warning { background: #fa8c16; color: #fff; }
+.btn-danger { background: #ff4d4f; color: #fff; }
+.btn-outline { background: #fff; color: #555; border: 1px solid #d9d9d9; }
+.btn-sm { padding: 7px 12px; font-size: 13px; min-height: 38px; border-radius: 8px; }
+.btn-block { width: 100%; }
+.btn-icon { width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 20px; }
+
+.empty { text-align: center; padding: 60px 20px; color: #bbb; }
+.empty .empty-icon { font-size: 48px; margin-bottom: 12px; }
+.empty .empty-text { font-size: 14px; }
+
+.member-card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.04); display: flex; align-items: center; }
+.member-avatar { width: 44px; height: 44px; border-radius: 50%; background: #e6f7ff; color: #1890ff; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 600; flex-shrink: 0; margin-right: 14px; }
+.member-body { flex: 1; min-width: 0; }
+.member-body .name { font-size: 16px; font-weight: 600; margin-bottom: 2px; }
+.member-body .meta { font-size: 12px; color: #999; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.member-balance { text-align: right; flex-shrink: 0; margin-left: 12px; }
+.member-balance .amount { font-size: 22px; font-weight: 700; line-height: 1.2; }
+.member-balance .label { font-size: 11px; color: #999; }
+
+.balance-positive { color: #52c41a; }
+.balance-warning { color: #fa8c16; }
+.balance-low { color: #ff4d4f; }
+
+.member-actions { display: flex; gap: 10px; margin-top: 16px; }
+.member-actions .btn { flex: 1; }
+.member-actions-secondary { display: flex; gap: 10px; margin-top: 8px; }
+.member-actions-secondary .btn { flex: 1; font-size: 13px; min-height: 40px; }
+
+.product-card { background: #fff; border-radius: 12px; padding: 14px 16px; margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.04); display: flex; align-items: center; gap: 12px; }
+.product-icon { width: 40px; height: 40px; border-radius: 10px; background: #fff7e6; color: #fa8c16; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; flex-shrink: 0; }
+.product-body { flex: 1; min-width: 0; }
+.product-body .name { font-size: 15px; font-weight: 600; }
+.product-body .time { font-size: 11px; color: #bbb; margin-top: 2px; }
+.product-price { font-size: 18px; font-weight: 700; color: #fa8c16; }
+
+.tx-card { background: #fff; border-radius: 12px; padding: 14px 16px; margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.04); display: flex; align-items: center; gap: 12px; }
+.tx-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; color: #fff; }
+.tx-icon.recharge { background: #52c41a; }
+.tx-icon.consume { background: #ff4d4f; }
+.tx-icon.adjust { background: #fa8c16; }
+.tx-amount .val.adjust-val { color: #fa8c16; }
+.tx-body { flex: 1; min-width: 0; }
+.tx-body .title { font-size: 14px; font-weight: 500; }
+.tx-body .sub { font-size: 11px; color: #bbb; margin-top: 2px; }
+.tx-amount { text-align: right; flex-shrink: 0; }
+.tx-amount .val { font-size: 16px; font-weight: 600; }
+.tx-amount .val.recharge-val { color: #52c41a; }
+.tx-amount .val.consume-val { color: #ff4d4f; }
+.tx-amount .bal { font-size: 11px; color: #bbb; margin-top: 2px; }
+
+.fab { position: fixed; bottom: 24px; right: calc(50% - 240px + 16px); width: 52px; height: 52px; border-radius: 50%; background: #1890ff; color: #fff; border: none; font-size: 26px; box-shadow: 0 4px 14px rgba(24,144,255,.35); cursor: pointer; z-index: 50; display: flex; align-items: center; justify-content: center; transition: opacity .2s, transform .2s; }
+@media (max-width: 480px) { .fab { right: 16px; } }
+.fab.hidden { opacity: 0; transform: scale(0); pointer-events: none; }
+
+/* ---- 报表 ---- */
+.report-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.report-card { background: #fff; border-radius: 12px; padding: 14px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+.report-card .rc-label { font-size: 12px; color: #999; margin-bottom: 4px; }
+.report-card .rc-val { font-size: 22px; font-weight: 700; }
+.report-card .rc-val.positive { color: #52c41a; }
+.report-card .rc-val.negative { color: #ff4d4f; }
+.report-card .rc-val.warning { color: #fa8c16; }
+
+.month-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.month-nav .month-label { flex: 1; text-align: center; font-size: 16px; font-weight: 600; }
+.month-nav button { width: 40px; height: 40px; border: 1px solid #e0e0e0; border-radius: 10px; background: #fff; font-size: 16px; cursor: pointer; }
+
+.view-toggle { display: flex; background: #f0f2f5; border-radius: 10px; padding: 3px; margin-bottom: 14px; }
+.view-toggle span { flex: 1; text-align: center; padding: 8px 0; border-radius: 8px; font-size: 14px; cursor: pointer; transition: all .15s; }
+.view-toggle span.active { background: #fff; color: #1890ff; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+.report-table { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+.report-table .rt-head { display: flex; padding: 10px 14px; font-size: 12px; color: #999; border-bottom: 1px solid #f0f0f0; }
+.report-table .rt-row { display: flex; padding: 10px 14px; align-items: center; border-bottom: 1px solid #f5f5f5; }
+.report-table .rt-row:last-child { border-bottom: none; }
+.report-table .rt-row .rt-date { flex: 0 0 70px; font-size: 13px; font-weight: 500; }
+.report-table .rt-row .rt-bars { flex: 1; min-width: 0; padding: 0 8px; }
+.report-table .rt-head .rt-date { flex: 0 0 70px; }
+.report-table .rt-head .rt-bars { flex: 1; min-width: 0; padding: 0 8px; }
+.rt-bar-row { display: flex; align-items: center; margin: 2px 0; font-size: 11px; gap: 4px; }
+.rt-bar-row .rt-tag { width: 20px; text-align: center; flex-shrink: 0; color: #999; }
+.rt-bar-row .rt-bar { height: 14px; border-radius: 7px; min-width: 2px; transition: width .3s; }
+.rt-bar-row .rt-bar.recharge-bar { background: #52c41a; }
+.rt-bar-row .rt-bar.consume-bar { background: #ff4d4f; }
+.rt-bar-row .rt-bar.deduct-bar { background: #fa8c16; }
+.rt-bar-row .rt-num { flex-shrink: 0; width: 70px; text-align: right; font-weight: 500; color: #555; }
+.report-table .rt-row .rt-net { flex: 0 0 70px; text-align: right; font-size: 14px; font-weight: 600; }
+.report-table .rt-head .rt-net { flex: 0 0 70px; text-align: right; }
+
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 200; display: flex; flex-direction: column; justify-content: flex-end; animation: fadeIn .2s; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.modal { background: #fff; border-radius: 20px 20px 0 0; padding: 20px 20px 30px; max-height: 80vh; overflow-y: auto; animation: slideUp .25s ease; }
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal h3 { font-size: 17px; font-weight: 600; margin-bottom: 16px; }
+.modal h3 small { display: block; font-size: 13px; }
+
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; font-size: 13px; color: #888; margin-bottom: 6px; }
+.form-group input { width: 100%; padding: 12px 14px; border: 1px solid #e0e0e0; border-radius: 10px; font-size: 16px; outline: none; transition: border-color .2s; -webkit-appearance: none; box-sizing: border-box; }
+.form-group input:focus { border-color: #1890ff; }
+
+.form-actions { display: flex; gap: 10px; margin-top: 18px; }
+.form-actions .btn { flex: 1; }
+
+.quick-amounts { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.quick-amount { padding: 8px 14px; background: #f5f5f5; border-radius: 20px; font-size: 14px; cursor: pointer; transition: all .15s; }
+.quick-amount:active, .quick-amount.selected { background: #1890ff; color: #fff; }
+
+.product-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.pcard { background: #fffbf0; border: 1px solid #ffe7ba; border-radius: 10px; padding: 12px; text-align: center; }
+.pcard .pname { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+.pcard .pprice { font-size: 18px; font-weight: 700; color: #fa8c16; margin-bottom: 8px; }
+
+.toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 300; padding: 12px 24px; border-radius: 10px; font-size: 14px; color: #fff; animation: toastIn .25s ease; }
+.toast-success { background: #52c41a; }
+.toast-error { background: #ff4d4f; }
+@keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(-10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+/* ==================== 主界面 ==================== */
+</style>
+</head>
+<body>
+
+<!-- ==================== 店铺选择页 ==================== -->
+<!-- ==================== 主界面 ==================== -->
+<div id="mainPage">
+  <div style="position:sticky;top:0;z-index:100;">
+    <div class="header">
+      <h1>会员系统</h1>
+      <span class="shop-tag" id="shopTag"></span>
+      <span onclick="doLogout()" style="font-size:13px;color:#999;cursor:pointer;margin-left:8px;">退出</span>
+      <div class="stats">
+        <span><strong id="statMembers">0</strong>人</span>
+        <span><strong id="statTodayTx">0</strong>笔</span>
+      </div>
+    </div>
+    <div class="tabs">
+      <div class="tab active" data-tab="members">会员</div>
+      <div class="tab" data-tab="products">商品</div>
+      <div class="tab" data-tab="transactions">记录</div>
+      <div class="tab" data-tab="report">报表</div>
+    </div>
+  </div>
+  <div class="content" id="mainContent"></div>
+</div>
+
+<div id="modalContainer"></div>
+<div id="toastContainer"></div>
+<button class="fab hidden" id="fabBtn">＋</button>
+
+<script>
+var currentShopId = '';
+var currentShopName = '';
+
+function apiHeaders() {
+  var token = localStorage.getItem('ykx_token') || '';
+  return {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer ' + token
+  };
+}
+
+var API = {
+  async get(url) {
+    var r = await fetch(url, { headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('ykx_token') || '') } });
+    var json = await r.json();
+    if (!r.ok) throw new Error(json.error || '请求失败');
+    return json;
+  },
+  async post(url, data) {
+    var r = await fetch(url, { method: 'POST', headers: apiHeaders(), body: JSON.stringify(data) });
+    var json = await r.json();
+    if (!r.ok) throw new Error(json.error || '请求失败');
+    return json;
+  },
+  async put(url, data) {
+    var r = await fetch(url, { method: 'PUT', headers: apiHeaders(), body: JSON.stringify(data) });
+    var json = await r.json();
+    if (!r.ok) throw new Error(json.error || '请求失败');
+    return json;
+  },
+  async del(url) {
+    var r = await fetch(url, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('ykx_token') || '') } });
+    if (!r.ok) { var json = await r.json(); throw new Error(json.error || '删除失败'); }
+  }
+};
+
+function downloadExport(url) {
+  var token = localStorage.getItem('ykx_token') || '';
+  fetch(url, { headers: { 'Authorization': 'Bearer ' + token } })
+    .then(function(r) {
+      if (!r.ok) throw new Error('导出失败');
+      var disp = r.headers.get('Content-Disposition') || '';
+      var match = disp.match(/filename\*=UTF-8''(.+)/);
+      var filename = match ? decodeURIComponent(match[1]) : 'export.csv';
+      return r.blob().then(function(blob) { return { blob: blob, filename: filename }; });
+    })
+    .then(function(result) {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(result.blob);
+      a.download = result.filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    })
+    .catch(function(e) { toast('导出失败: ' + e.message, 'error'); });
+}
+
+function toast(msg, type) {
+  var el = document.createElement('div');
+  el.className = 'toast toast-' + (type || 'success');
+  el.textContent = msg;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(function() { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(function() { el.remove(); }, 300); }, 1800);
+}
+
+function showModal(title, contentHtml, onOk) {
+  var container = document.getElementById('modalContainer');
+  container.innerHTML =
+    '<div class="modal-overlay" onclick="if(event.target===this)closeModal()">' +
+      '<div class="modal">' +
+        '<h3>' + title + '</h3>' +
+        contentHtml +
+        '<div class="form-actions">' +
+          '<button class="btn btn-outline" onclick="closeModal()">取消</button>' +
+          '<button class="btn btn-primary" id="modalOkBtn">确定</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  document.getElementById('modalOkBtn').onclick = async function() {
+    try { await onOk(); closeModal(); } catch(e) { toast(e.message, 'error'); }
+  };
+}
+
+function closeModal() { document.getElementById('modalContainer').innerHTML = ''; }
+
+function formatTime(iso) {
+  var d = new Date(iso);
+  var pad = function(n) { return String(n).padStart(2, '0'); };
+  return pad(d.getMonth()+1) + '/' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+
+function formatDate(iso) {
+  var d = new Date(iso);
+  var pad = function(n) { return String(n).padStart(2, '0'); };
+  return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+}
+
+// ==================== 店铺管理 ====================
+
+async function doLogout() {
+  try { await API.post('/api/auth/logout'); } catch(e) {}
+  localStorage.removeItem('ykx_token');
+  localStorage.removeItem('ykx_shopId');
+  localStorage.removeItem('ykx_shopName');
+  window.location.href = '/login';
+}
+
+function showMainPage() {
+  document.getElementById('mainPage').style.display = 'block';
+  switchTab('members');
+}
+
+// ==================== 主界面逻辑 ====================
+
+var currentTab = 'members';
+
+async function loadStats() {
+  try {
+    var results = await Promise.all([
+      API.get('/api/members'),
+      API.get('/api/transactions?limit=500')
+    ]);
+    var members = results[0];
+    var txns = results[1];
+    document.getElementById('statMembers').textContent = members.length;
+    var today = new Date().toISOString().substring(0, 10);
+    var todayCount = txns.filter(function(t) { return t.createdAt.startsWith(today); }).length;
+    document.getElementById('statTodayTx').textContent = todayCount;
+  } catch(e) {}
+}
+
+function updateFab(tab) {
+  var fab = document.getElementById('fabBtn');
+  fab.classList.remove('hidden');
+  if (tab === 'members') { fab.textContent = '＋'; fab.onclick = showAddMember; }
+  else if (tab === 'products') { fab.textContent = '＋'; fab.onclick = showAddProduct; }
+  else { fab.classList.add('hidden'); }
+}
+
+// ==================== 会员管理 ====================
+
+async function renderMembers(keyword) {
+  keyword = keyword || '';
+  try {
+    var members = await API.get('/api/members?keyword=' + encodeURIComponent(keyword));
+  } catch(e) {
+    document.getElementById('mainContent').innerHTML = '<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-text">加载失败，请确认已登录</div></div>';
+    return;
+  }
+  var container = document.getElementById('mainContent');
+  var html = '<div class="toolbar">' +
+    '<input type="text" id="searchInput" placeholder="搜姓名或手机号" value="' + (keyword||'').replace(/"/g,'&quot;') + '" oninput="renderMembers(this.value)">' +
+    '<button class="btn btn-outline btn-sm" onclick="downloadExport(\'/api/export/members\')">导出</button>' +
+    '<button class="btn btn-primary btn-sm" onclick="showAddMember()">新增</button>' +
+    '</div>';
+
+  if (members.length === 0) {
+    html += '<div class="empty"><div class="empty-icon">👤</div><div class="empty-text">还没有会员，点「新增」注册第一个</div></div>';
+  } else {
+    html += members.map(function(m) {
+      var initial = (m.name || '?').charAt(0);
+      var balClass = m.balance <= 0 ? 'balance-low' : (m.balance < 50 ? 'balance-warning' : 'balance-positive');
+      var totalBal = (m.balance || 0) + (m.bonusBalance || 0);
+      var bonusTag = m.bonusBalance > 0 ? '<div class="label">充值' + (m.balance||0).toFixed(0) + ' + 赠送' + m.bonusBalance.toFixed(0) + '</div>' : '<div class="label">余额</div>';
+      return '<div class="member-card" onclick="showMemberDetail(\'' + m.id + '\',\'' + esc(m.name) + '\',' + m.balance + ',' + (m.bonusBalance||0) + ',\'' + esc(m.phone||'') + '\',\'' + esc(m.notes||'') + '\',\'' + m.createdAt + '\')">' +
+        '<div class="member-avatar">' + initial + '</div>' +
+        '<div class="member-body">' +
+          '<div class="name">' + m.name + '</div>' +
+          '<div class="meta">' + (m.phone || '未留手机') + (m.notes ? ' · ' + m.notes : '') + '</div>' +
+        '</div>' +
+        '<div class="member-balance">' +
+          '<div class="amount ' + balClass + '">¥' + totalBal.toFixed(2) + '</div>' +
+          bonusTag +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+  container.innerHTML = html;
+  updateFab('members');
+  loadStats();
+}
+
+function esc(s) { return (s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+
+function showMemberDetail(id, name, balance, bonusBalance, phone, notes, createdAt) {
+  var total = balance + bonusBalance;
+  var balClass = total <= 0 ? 'balance-low' : (total < 50 ? 'balance-warning' : 'balance-positive');
+  var breakdown = '';
+  if (bonusBalance > 0) {
+    breakdown = '<div style="font-size:13px;color:#888;margin-top:4px;">充值 ¥' + balance.toFixed(2) + ' + 赠送 ¥' + bonusBalance.toFixed(2) + '</div>';
+  }
+  var html = '<div style="text-align:center;margin-bottom:16px;">' +
+    '<div style="font-size:40px;margin-bottom:8px;">' + name.charAt(0) + '</div>' +
+    '<div style="font-size:18px;font-weight:600;">' + name + '</div>' +
+    '<div style="font-size:13px;color:#999;margin-top:4px;">' + (phone || '未留手机') + '</div>' +
+    '<div style="font-size:32px;font-weight:700;margin-top:12px;" class="' + balClass + '">¥' + total.toFixed(2) + '</div>' +
+    breakdown +
+    '<div style="font-size:12px;color:#bbb;margin-top:6px;">' + formatDate(createdAt) + ' 注册' + (notes ? ' · ' + notes : '') + '</div>' +
+    '</div>' +
+    '<div class="member-actions">' +
+      '<button class="btn btn-success btn-block" onclick="closeModal();showRecharge(\'' + id + '\',\'' + esc(name) + '\',' + balance + ',' + bonusBalance + ')">充值</button>' +
+      '<button class="btn btn-warning btn-block" onclick="closeModal();showConsume(\'' + id + '\',\'' + esc(name) + '\',' + (total) + ')">扣款</button>' +
+    '</div>' +
+    '<div class="member-actions-secondary">' +
+      '<button class="btn btn-outline" onclick="closeModal();showEditMember(\'' + id + '\')">编辑</button>' +
+      '<button class="btn btn-danger" onclick="closeModal();showDeductBalance(\'' + id + '\',\'' + esc(name) + '\',' + balance + ',' + bonusBalance + ')">扣减余额</button>' +
+      '<button class="btn btn-danger" onclick="closeModal();deleteMember(\'' + id + '\',\'' + esc(name) + '\')">删除</button>' +
+    '</div>';
+  showModal('', html, function() { closeModal(); });
+  document.querySelector('#modalContainer .modal h3').style.display = 'none';
+  document.querySelector('#modalContainer .form-actions').innerHTML = '<button class="btn btn-outline btn-block" onclick="closeModal()">关闭</button>';
+}
+
+function showAddMember() {
+  showModal('新增会员',
+    '<div class="form-group"><label>姓名</label><input id="fName" placeholder="请输入姓名" autofocus></div>' +
+    '<div class="form-group"><label>手机号</label><input id="fPhone" type="tel" placeholder="选填"></div>' +
+    '<div class="form-group" style="display:flex;gap:10px;">' +
+      '<div style="flex:1;"><label>充值金额</label><input id="fBalance" type="number" step="0.01" min="0" placeholder="0" inputmode="decimal"></div>' +
+      '<div style="flex:1;"><label>赠送金额</label><input id="fBonus" type="number" step="0.01" min="0" placeholder="0" inputmode="decimal"></div>' +
+    '</div>' +
+    '<div class="form-group"><label>备注</label><input id="fNotes" placeholder="选填"></div>',
+    async function() {
+      await API.post('/api/members', {
+        name: document.getElementById('fName').value,
+        phone: document.getElementById('fPhone').value,
+        initialBalance: parseFloat(document.getElementById('fBalance').value) || 0,
+        initialBonus: parseFloat(document.getElementById('fBonus').value) || 0,
+        notes: document.getElementById('fNotes').value
+      });
+      toast('会员添加成功');
+      renderMembers();
+    }
+  );
+}
+
+function showEditMember(id) {
+  API.get('/api/members').then(function(members) {
+    var m = members.find(function(x) { return x.id === id; });
+    if (!m) return toast('会员不存在', 'error');
+    showModal('编辑会员',
+      '<div class="form-group"><label>姓名</label><input id="fName" value="' + m.name + '"></div>' +
+      '<div class="form-group"><label>手机号</label><input id="fPhone" type="tel" value="' + (m.phone||'') + '"></div>' +
+      '<div class="form-group"><label>备注</label><input id="fNotes" value="' + (m.notes||'') + '"></div>',
+      async function() {
+        await API.put('/api/members/' + id, {
+          name: document.getElementById('fName').value,
+          phone: document.getElementById('fPhone').value,
+          notes: document.getElementById('fNotes').value
+        });
+        toast('已更新');
+        renderMembers();
+      }
+    );
+  });
+}
+
+function deleteMember(id, name) {
+  if (!confirm('确定删除「' + name + '」？数据不可恢复。')) return;
+  API.del('/api/members/' + id).then(function() {
+    toast('已删除');
+    renderMembers();
+  }).catch(function(e) { toast(e.message, 'error'); });
+}
+
+function showRecharge(id, name, balance, bonusBalance) {
+  var total = balance + bonusBalance;
+  showModal('充值 · ' + name + '<br><small style="color:#999;font-weight:400">余额 ¥' + total.toFixed(2) + (bonusBalance > 0 ? '（充值' + balance.toFixed(2) + ' + 赠送' + bonusBalance.toFixed(2) + '）' : '') + '</small>',
+    '<div class="quick-amounts" id="quickAmounts">' +
+      '<span class="quick-amount" data-amount="50">¥50</span>' +
+      '<span class="quick-amount" data-amount="100">¥100</span>' +
+      '<span class="quick-amount" data-amount="200">¥200</span>' +
+      '<span class="quick-amount" data-amount="300">¥300</span>' +
+      '<span class="quick-amount" data-amount="500">¥500</span>' +
+      '<span class="quick-amount" data-amount="1000">¥1000</span>' +
+    '</div>' +
+    '<div class="form-group"><label>充值金额</label><input id="fAmount" type="number" step="0.01" min="0.01" placeholder="输入金额" inputmode="decimal"></div>' +
+    '<div class="form-group"><label>赠送金额</label><input id="fBonus" type="number" step="0.01" min="0" placeholder="0" inputmode="decimal"></div>',
+    async function() {
+      var amount = parseFloat(document.getElementById('fAmount').value);
+      if (!amount || amount <= 0) throw new Error('请输入有效金额');
+      await API.post('/api/members/' + id + '/recharge', {
+        amount: amount,
+        bonusAmount: parseFloat(document.getElementById('fBonus').value) || 0
+      });
+      var bonus = parseFloat(document.getElementById('fBonus').value) || 0;
+      toast('充值 ¥' + amount.toFixed(2) + (bonus > 0 ? ' + 赠送 ¥' + bonus.toFixed(2) : '') + ' 成功');
+      renderMembers();
+    }
+  );
+  setTimeout(function() {
+    document.querySelectorAll('.quick-amount').forEach(function(el) {
+      el.onclick = function() {
+        document.getElementById('fAmount').value = el.dataset.amount;
+        document.querySelectorAll('.quick-amount').forEach(function(e) { e.classList.remove('selected'); });
+        el.classList.add('selected');
+      };
+    });
+  }, 50);
+}
+
+function showConsume(id, name, balance) {
+  API.get('/api/products').then(function(products) {
+    var productHtml = '';
+    if (products.length > 0) {
+      productHtml = '<div style="margin-bottom:8px;"><label style="font-size:13px;color:#888;">快捷商品</label></div><div class="product-grid">';
+      productHtml += products.map(function(p) {
+        return '<div class="pcard">' +
+          '<div class="pname">' + p.name + '</div>' +
+          '<div class="pprice">¥' + p.price.toFixed(2) + '</div>' +
+          '<button class="btn btn-warning btn-sm" id="qconsume_' + p.id + '">扣款</button>' +
+        '</div>';
+      }).join('');
+      productHtml += '</div><div style="border-top:1px solid #f0f0f0;margin:12px 0;"></div>';
+    }
+    showModal('扣款 · ' + name + '<br><small style="color:#999;font-weight:400">余额 ¥' + balance.toFixed(2) + '</small>',
+      productHtml +
+      '<div class="form-group"><label>商品 / 备注</label><input id="fProductName" placeholder="如：台球一小时"></div>' +
+      '<div class="form-group"><label>扣款金额</label><input id="fAmount" type="number" step="0.01" min="0.01" placeholder="输入金额" inputmode="decimal"></div>',
+      async function() {
+        var amount = parseFloat(document.getElementById('fAmount').value);
+        var productName = document.getElementById('fProductName').value || '手动扣款';
+        if (!amount || amount <= 0) throw new Error('请输入有效金额');
+        await API.post('/api/members/' + id + '/consume', { amount: amount, productName: productName });
+        toast('扣款 ¥' + amount.toFixed(2) + '，余额 ¥' + (balance - amount).toFixed(2));
+        renderMembers();
+      }
+    );
+    setTimeout(function() {
+      products.forEach(function(p) {
+        var btn = document.getElementById('qconsume_' + p.id);
+        if (btn) {
+          btn.onclick = function() {
+            closeModal();
+            API.post('/api/members/' + id + '/consume', { amount: p.price, productName: p.name }).then(function(res) {
+              toast('「' + p.name + '」扣款 ¥' + p.price.toFixed(2) + '，余额 ¥' + res.member.balance.toFixed(2));
+              renderMembers();
+            }).catch(function(e) { toast(e.message, 'error'); });
+          };
+        }
+      });
+    }, 50);
+  });
+}
+
+// ---- 扣减余额 ----
+
+function showDeductBalance(id, name, balance, bonusBalance) {
+  var total = balance + bonusBalance;
+  var opts = '';
+  if (balance > 0) opts += '<option value="recharge">充值余额 ¥' + balance.toFixed(2) + '</option>';
+  if (bonusBalance > 0) opts += '<option value="bonus">赠送余额 ¥' + bonusBalance.toFixed(2) + '</option>';
+  if (!opts) { toast('没有可扣减的余额', 'error'); return; }
+  showModal('扣减余额 · ' + name + '<br><small style="color:#999;font-weight:400">总余额 ¥' + total.toFixed(2) + '</small>',
+    '<div class="form-group"><label>扣减类型</label><select id="fType" style="width:100%;padding:12px 14px;border:1px solid #e0e0e0;border-radius:10px;font-size:16px;outline:none;-webkit-appearance:none;background:#fff;">' + opts + '</select></div>' +
+    '<div class="form-group"><label>扣减金额</label><input id="fAmount" type="number" step="0.01" min="0.01" placeholder="输入金额" inputmode="decimal"></div>' +
+    '<div class="form-group"><label>扣减原因</label><input id="fReason" placeholder="如：充值输错金额" value="充值纠正"></div>',
+    async function() {
+      var type = document.getElementById('fType').value;
+      var amount = parseFloat(document.getElementById('fAmount').value);
+      var reason = (document.getElementById('fReason').value || '').trim() || '余额扣减';
+      if (!amount || amount <= 0) throw new Error('请输入有效金额');
+      var res = await API.post('/api/members/' + id + '/deduct', { type: type, amount: amount, reason: reason });
+      toast('已扣减 ¥' + amount.toFixed(2) + '，余额 ¥' + (res.member.balance + res.member.bonusBalance).toFixed(2));
+      renderMembers();
+    }
+  );
+}
+
+// ==================== 商品管理 ====================
+
+async function renderProducts() {
+  var products = [];
+  try { products = await API.get('/api/products'); } catch(e) {}
+  var container = document.getElementById('mainContent');
+  var html = '<div class="toolbar">' +
+    '<button class="btn btn-primary btn-block" onclick="showAddProduct()">＋ 新增商品</button>' +
+    '</div>';
+  if (products.length === 0) {
+    html += '<div class="empty"><div class="empty-icon">📦</div><div class="empty-text">还没有商品，点上方按钮添加扣款项目</div></div>';
+  } else {
+    html += products.map(function(p) {
+      return '<div class="product-card">' +
+        '<div class="product-icon">' + p.name.charAt(0) + '</div>' +
+        '<div class="product-body">' +
+          '<div class="name">' + p.name + '</div>' +
+          '<div class="time">' + formatDate(p.createdAt) + ' 创建</div>' +
+        '</div>' +
+        '<div class="product-price">¥' + p.price.toFixed(2) + '</div>' +
+        '<button class="btn btn-outline btn-sm" onclick="showEditProduct(\'' + p.id + '\')">编辑</button>' +
+        '<button class="btn btn-danger btn-sm" style="margin-left:6px;" onclick="deleteProduct(\'' + p.id + '\',\'' + esc(p.name) + '\')">删</button>' +
+      '</div>';
+    }).join('');
+  }
+  container.innerHTML = html;
+  updateFab('products');
+}
+
+function showAddProduct() {
+  showModal('新增商品',
+    '<div class="form-group"><label>商品名称</label><input id="fName" placeholder="如：台球一小时" autofocus></div>' +
+    '<div class="form-group"><label>价格</label><input id="fPrice" type="number" step="0.01" min="0.01" placeholder="如：58" inputmode="decimal"></div>',
+    async function() {
+      await API.post('/api/products', {
+        name: document.getElementById('fName').value,
+        price: parseFloat(document.getElementById('fPrice').value)
+      });
+      toast('商品添加成功');
+      renderProducts();
+    }
+  );
+}
+
+function showEditProduct(id) {
+  API.get('/api/products').then(function(products) {
+    var p = products.find(function(x) { return x.id === id; });
+    if (!p) return toast('商品不存在', 'error');
+    showModal('编辑商品',
+      '<div class="form-group"><label>商品名称</label><input id="fName" value="' + p.name + '"></div>' +
+      '<div class="form-group"><label>价格</label><input id="fPrice" type="number" step="0.01" value="' + p.price + '" inputmode="decimal"></div>',
+      async function() {
+        await API.put('/api/products/' + id, {
+          name: document.getElementById('fName').value,
+          price: parseFloat(document.getElementById('fPrice').value)
+        });
+        toast('已更新');
+        renderProducts();
+      }
+    );
+  });
+}
+
+function deleteProduct(id, name) {
+  if (!confirm('确定删除「' + name + '」？')) return;
+  API.del('/api/products/' + id).then(function() {
+    toast('已删除');
+    renderProducts();
+  }).catch(function(e) { toast(e.message, 'error'); });
+}
+
+// ==================== 交易记录 ====================
+
+async function renderTransactions() {
+  var results;
+  try {
+    results = await Promise.all([
+      API.get('/api/members'),
+      API.get('/api/transactions?limit=300')
+    ]);
+  } catch(e) { return; }
+  var members = results[0];
+  var transactions = results[1];
+
+  var container = document.getElementById('mainContent');
+  var html = '<div class="toolbar">' +
+    '<select id="txMemberFilter" onchange="renderTransactions()" style="flex:1;">' +
+      '<option value="">全部会员</option>' +
+      members.map(function(m) { return '<option value="' + m.id + '">' + m.name + (m.phone ? ' ' + m.phone : '') + '</option>'; }).join('') +
+    '</select>' +
+    '<button class="btn btn-outline btn-sm" onclick="var f=document.getElementById(\'txMemberFilter\');var u=\'/api/export/transactions\';if(f&&f.value)u+=\'?memberId=\'+f.value;downloadExport(u)">导出</button>' +
+    '</div>';
+
+  var filterId = document.getElementById('txMemberFilter') ? document.getElementById('txMemberFilter').value : '';
+  var txns = filterId ? transactions.filter(function(t) { return t.memberId === filterId; }) : transactions;
+
+  if (txns.length === 0) {
+    html += '<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">暂无交易记录</div></div>';
+  } else {
+    html += txns.map(function(t) {
+      var isR = t.type === 'recharge';
+      var isD = t.type === 'deduction';
+      var iconClass = isR ? 'recharge' : (isD ? 'adjust' : 'consume');
+      var icon = isR ? '↓' : (isD ? '✎' : '↑');
+      var txnTotalAfter = (t.balanceAfter || 0) + (t.bonusBalanceAfter || 0);
+      var balText = '余额 ¥' + txnTotalAfter.toFixed(2);
+      if (t.bonusAmount > 0) balText = '充值' + (t.balanceAfter||0).toFixed(0) + '+赠' + (t.bonusBalanceAfter||0).toFixed(0);
+      var txnTitle = t.memberName + (isR ? ' 充值' + (t.bonusAmount > 0 ? '+' + t.bonusAmount + '送' : '') : (isD ? ' 扣减' : ' ' + (t.productName||'消费')));
+      var valClass = isR ? 'recharge-val' : (isD ? 'adjust-val' : 'consume-val');
+      var prefix = isR ? '+' : '-';
+      return '<div class="tx-card">' +
+        '<div class="tx-icon ' + iconClass + '">' + icon + '</div>' +
+        '<div class="tx-body">' +
+          '<div class="title">' + txnTitle + (isD ? '<br><span style="font-size:11px;color:#fa8c16;">' + (t.productName||'') + '</span>' : '') + '</div>' +
+          '<div class="sub">' + formatTime(t.createdAt) + '</div>' +
+        '</div>' +
+        '<div class="tx-amount">' +
+          '<div class="val ' + valClass + '">' + prefix + '¥' + (t.amount||0).toFixed(2) + '</div>' +
+          '<div class="bal">' + balText + '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+  container.innerHTML = html;
+  updateFab('transactions');
+}
+
+// ---- 报表 ----
+
+var reportMonth = '';
+var reportView = 'daily';
+
+async function renderReport() {
+  var now = new Date();
+  if (!reportMonth) reportMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  var container = document.getElementById('mainContent');
+  var [ry, rm] = reportMonth.split('-').map(Number);
+  var monthLabel = ry + ' 年 ' + rm + ' 月';
+
+  var rows = [];
+  try {
+    if (reportView === 'monthly') {
+      rows = await API.get('/api/report?view=monthly');
+    } else {
+      rows = await API.get('/api/report?view=daily&year=' + ry + '&month=' + rm);
+    }
+  } catch(e) { rows = []; }
+
+  var totalRecharge = 0, totalConsume = 0, totalDeduct = 0;
+  var viewDays = [];
+
+  if (reportView === 'daily') {
+    rows.forEach(function(r) {
+      var d = new Date(r.date);
+      viewDays.push({
+        date: r.date,
+        label: d.getDate() + '日',
+        recharge: r.recharge || 0,
+        consumption: r.consumption || 0,
+        deduction: r.deduction || 0
+      });
+      totalRecharge += r.recharge || 0;
+      totalConsume += r.consumption || 0;
+      totalDeduct += r.deduction || 0;
+    });
+  } else {
+    rows.forEach(function(r) {
+      var [yy, mm] = r.date.split('-').map(Number);
+      viewDays.push({
+        date: r.date,
+        label: yy + '/' + mm,
+        recharge: r.recharge || 0,
+        consumption: r.consumption || 0,
+        deduction: r.deduction || 0
+      });
+      totalRecharge += r.recharge || 0;
+      totalConsume += r.consumption || 0;
+      totalDeduct += r.deduction || 0;
+    });
+  }
+
+  var net = totalRecharge - totalConsume - totalDeduct;
+
+  var maxVal = 0;
+  viewDays.forEach(function(d) {
+    maxVal = Math.max(maxVal, Math.max(d.recharge, d.consumption, d.deduction));
+  });
+
+  var html = '';
+  html += '<div class="month-nav">' +
+    '<button onclick="changeReportMonth(-1)">◀</button>' +
+    '<div class="month-label">' + monthLabel + '</div>' +
+    '<button onclick="changeReportMonth(1)">▶</button>' +
+    '</div>';
+
+  html += '<div class="report-summary">' +
+    '<div class="report-card"><div class="rc-label">充值</div><div class="rc-val positive">¥' + totalRecharge.toFixed(0) + '</div></div>' +
+    '<div class="report-card"><div class="rc-label">消费</div><div class="rc-val negative">¥' + totalConsume.toFixed(0) + '</div></div>' +
+    '<div class="report-card"><div class="rc-label">扣减</div><div class="rc-val warning">¥' + totalDeduct.toFixed(0) + '</div></div>' +
+    '<div class="report-card"><div class="rc-label">净额</div><div class="rc-val ' + (net >= 0 ? 'positive' : 'negative') + '">¥' + net.toFixed(0) + '</div></div>' +
+    '</div>';
+
+  html += '<div class="view-toggle">' +
+    '<span class="' + (reportView === 'daily' ? 'active' : '') + '" onclick="reportView=\'daily\';renderReport();">按日</span>' +
+    '<span class="' + (reportView === 'monthly' ? 'active' : '') + '" onclick="reportView=\'monthly\';renderReport();">按月</span>' +
+    '</div>';
+
+  var hasData = viewDays.some(function(d) { return d.recharge > 0 || d.consumption > 0 || d.deduction > 0; });
+  if (!hasData) {
+    html += '<div class="empty"><div class="empty-icon">📊</div><div class="empty-text">该时段暂无交易数据</div></div>';
+  } else {
+    html += '<div class="report-table"><div class="rt-head"><div class="rt-date">日期</div><div class="rt-bars"></div><div class="rt-net">净额</div></div>';
+    viewDays.forEach(function(d) {
+      if (d.recharge === 0 && d.consumption === 0 && d.deduction === 0) return;
+      var netD = d.recharge - d.consumption - d.deduction;
+      var barMax = maxVal || 1;
+      var rechargeW = Math.max(1, Math.round((d.recharge / barMax) * 100));
+      var consumeW = Math.max(1, Math.round((d.consumption / barMax) * 100));
+      var deductW = Math.max(1, Math.round((d.deduction / barMax) * 100));
+      html += '<div class="rt-row"><div class="rt-date">' + d.label + '</div><div class="rt-bars">' +
+        (d.recharge > 0 ? '<div class="rt-bar-row"><span class="rt-tag">充</span><div class="rt-bar recharge-bar" style="width:' + rechargeW + 'px"></div><span class="rt-num">¥' + d.recharge.toFixed(0) + '</span></div>' : '') +
+        (d.consumption > 0 ? '<div class="rt-bar-row"><span class="rt-tag">消</span><div class="rt-bar consume-bar" style="width:' + consumeW + 'px"></div><span class="rt-num">¥' + d.consumption.toFixed(0) + '</span></div>' : '') +
+        (d.deduction > 0 ? '<div class="rt-bar-row"><span class="rt-tag">扣</span><div class="rt-bar deduct-bar" style="width:' + deductW + 'px"></div><span class="rt-num">¥' + d.deduction.toFixed(0) + '</span></div>' : '') +
+        '</div><div class="rt-net" style="color:' + (netD >= 0 ? '#52c41a' : '#ff4d4f') + '">' + (netD >= 0 ? '+' : '') + '¥' + netD.toFixed(0) + '</div></div>';
+    });
+    html += '</div>';
+  }
+
+  container.innerHTML = html;
+  updateFab('report');
+}
+
+function changeReportMonth(delta) {
+  var [ry, rm] = reportMonth.split('-').map(Number);
+  rm += delta;
+  while (rm < 1) { rm += 12; ry--; }
+  while (rm > 12) { rm -= 12; ry++; }
+  reportMonth = ry + '-' + String(rm).padStart(2, '0');
+  renderReport();
+}
+
+// ==================== 路由 ====================
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(function(t) { t.classList.toggle('active', t.dataset.tab === tab); });
+  document.getElementById('mainContent').innerHTML = '<div class="empty"><div class="empty-text">加载中…</div></div>';
+  if (tab === 'members') renderMembers();
+  else if (tab === 'products') renderProducts();
+  else if (tab === 'transactions') renderTransactions();
+  else if (tab === 'report') renderReport();
+}
+
+document.querySelector('.tabs').addEventListener('click', function(e) {
+  if (e.target.classList.contains('tab')) switchTab(e.target.dataset.tab);
+});
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeModal();
+});
+
+// ==================== 启动 ====================
+
+(function init() {
+  var token = localStorage.getItem('ykx_token');
+  var shopId = localStorage.getItem('ykx_shopId') || '';
+  var shopName = localStorage.getItem('ykx_shopName') || '';
+
+  var params = new URLSearchParams(window.location.search);
+  if (params.get('token')) {
+    token = params.get('token');
+    shopId = params.get('sid') || shopId;
+    shopName = params.get('sn') || shopName;
+    localStorage.setItem('ykx_token', token);
+    localStorage.setItem('ykx_shopId', shopId);
+    localStorage.setItem('ykx_shopName', shopName);
+    history.replaceState(null, '', '/index.html');
+  }
+
+  if (!token) { window.location.href = '/login'; return; }
+  currentShopId = shopId;
+  currentShopName = shopName;
+  document.getElementById('shopTag').textContent = currentShopName;
+  showMainPage();
+})();
+</script>
+</body>
+</html>
